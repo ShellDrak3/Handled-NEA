@@ -1,36 +1,21 @@
 <?php
 declare(strict_types=1);
 
-// Start the session.
-session_start();
+// Customer home page. Only customer accounts can open this page.
+require_once __DIR__ . '/../../src/Core/bootstrap.php';
+require_role('customer');
 
-// Ensure the user is authenticated.
-if (!isset($_SESSION['user_id'], $_SESSION['role'])) {
-    header('Location: ../index.php');
-    exit;
-}
+// The customer's name is looked up from their own session id only.
+$customer = run_query(
+    $pdo,
+    'SELECT full_name FROM customers WHERE user_id = ?',
+    [$_SESSION['user_id']]
+)->fetch();
 
-// Restrict access to the customer portal.
-if ($_SESSION['role'] !== 'customer') {
-    header('Location: ../manager/');
-    exit;
-}
+render_page_start('Home', 'customer', 'index.php');
 ?>
-<!DOCTYPE html>
-<html lang="en">
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Customer Portal | Handled</title>
-    <link rel="stylesheet" href="../assets/css/shared/colours.css">
-    <link rel="stylesheet" href="../assets/css/shared/style.css">
-</head>
-<body>
-
-    <h1>Customer Portal</h1>
-    <p>Welcome to Handled.</p>
-
-    <a href="../../src/Authentication/logout.php">Logout</a>
-
-</body>
-</html>
+<section class="card">
+    <p>Welcome, <?= escape_output($customer['full_name'] ?? 'customer') ?>.</p>
+</section>
+<?php
+render_page_end();

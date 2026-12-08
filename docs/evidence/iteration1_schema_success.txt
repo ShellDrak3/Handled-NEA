@@ -1,0 +1,18 @@
+Tables_in_handled_nea
+booking_settings
+customers
+expenses
+invoices
+jobs
+properties
+question_options
+quotation_answers
+quotations
+reschedule_requests
+service_questions
+services
+users
+working_hours
+email	role
+customer@handled-nea.com	customer
+manager@handled-nea.com	manager

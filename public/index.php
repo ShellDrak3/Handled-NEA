@@ -1,61 +1,41 @@
 <?php
 declare(strict_types=1);
 
-// Start or resume the user's session.
-session_start();
+// Shared login and registration page for managers and customers.
+require_once __DIR__ . '/../src/Core/bootstrap.php';
+require_once __DIR__ . '/../src/Customers/account.php';
 
-// Load the database connection and authentication modules.
-require_once __DIR__ . '/../config/database.php';
-require_once __DIR__ . '/../src/Authentication/register.php';
-require_once __DIR__ . '/../src/Authentication/login.php';
+// Users who are already logged in go straight to their portal.
+if (isset($_SESSION['role'])) {
+    redirect_by_role($_SESSION['role']);
+}
 
-// Initialise feedback variables.
-$message = '';
-$message_type = '';
+$errors = [];          // Validation or login error messages to display.
+$successMessage = '';  // Confirmation shown after registering.
+$showRegister = false; // Keeps the register panel open after a failed registration.
 
-// Only process submitted forms.
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
+    $action = $_POST['action'] ?? '';
 
-    // Identify the submitted form.
-    if ($_POST['action'] === 'register') {
+    if ($action === 'register') {
+        $result = process_registration($pdo, $_POST);
+        $errors = $result['errors'];
+        $successMessage = $result['success'];
+        $showRegister = !empty($errors);
 
-        // Process registration.
-        $result = registerUser($pdo, $_POST);
-
-        $message = $result['message'];
-        $message_type = $result['success'] ? 'success' : 'error';
-
-    } elseif ($_POST['action'] === 'login') {
-
-        // Authenticate the submitted credentials.
-        $result = loginUser($pdo, $_POST);
-
-        $message = $result['message'];
-        $message_type = $result['success'] ? 'success' : 'error';
-
-        // Redirect authenticated users to their portal.
-        if ($result['success']) {
-
-            if ($result['role'] === 'manager') {
-                header('Location: manager/');
-            } else {
-                header('Location: customer/');
-            }
-
-            exit;
-        }
+    } elseif ($action === 'login') {
+        // Only returns if the login failed.
+        $errors = process_login($pdo, $_POST);
     }
 }
 ?>
- <!-- End of PHP -->
-
 <!DOCTYPE html>
 <html lang="en">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Authentication | Handled</title>
-
+    <title>Sign in | Handled</title>
+    <link rel="icon" href="assets/images/handled-favicon.svg">
     <link rel="stylesheet" href="assets/css/shared/colours.css">
     <link rel="stylesheet" href="assets/css/shared/style.css">
 </head>
@@ -64,88 +44,72 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     <main class="login-container">
 
         <div class="brand">
-            <span class="brand-icon">
-                <img src="assets/images/handled-favicon.svg" alt="Handled">
-            </span>
+            <img class="brand-icon" src="assets/images/handled-favicon.svg" alt="">
             <h1>Handled</h1>
         </div>
 
-        <!-- Success/Error Messages -->
-        <?php if (!empty($message)): ?>
-            <div class="message <?php echo $message_type; ?>">
-                <?php echo htmlspecialchars($message); ?>
-            </div>
-        <?php endif; ?> <!-- End of Success/Error Messages-->
+        <?php show_errors($errors); ?>
+        <?php show_success($successMessage); ?>
 
-        <!-- Login interface -->
-        <section id="login-panel">
-
+        <!-- Login form -->
+        <section id="login-panel" <?= $showRegister ? 'hidden' : '' ?>>
             <h2>Welcome back</h2>
             <p class="subtitle">Sign in to your account</p>
 
             <form method="POST" action="">
-
                 <input type="hidden" name="action" value="login">
 
-                <label for="login-email">Email address</label>
-                <input type="email" id="login-email" name="email"
-                       placeholder="you@example.com" required>
+                <label for="txtLoginEmail">Email address</label>
+                <input type="email" id="txtLoginEmail" name="email" required>
 
-                <label for="login-password">Password</label>
-                <input type="password" id="login-password" name="password"
-                       placeholder="Enter your password" required>
+                <label for="txtLoginPassword">Password</label>
+                <input type="password" id="txtLoginPassword" name="password" required>
 
-                <button type="submit">Sign in</button>
-
+                <button type="submit" id="btnSignIn">Sign in</button>
             </form>
 
             <p class="register-link">
                 Don't have an account?
                 <a href="#" onclick="showRegister(); return false;">Register</a>
             </p>
+        </section>
 
-        </section> <!-- End of Login Interface-->
-
-        <!-- Registration interface -->
-        <section id="register-panel" hidden>
-
+        <!-- Registration form -->
+        <section id="register-panel" <?= $showRegister ? '' : 'hidden' ?>>
             <h2>Create an account</h2>
             <p class="subtitle">Get started with Handled</p>
 
             <form method="POST" action="">
-
                 <input type="hidden" name="action" value="register">
 
-                <label for="register-name">Full name</label>
-                <input type="text" id="register-name" name="full_name"
-                       placeholder="Your full name" required>
+                <label for="txtRegisterName">Full name</label>
+                <input type="text" id="txtRegisterName" name="full_name"
+                       maxlength="<?= MAX_NAME_LENGTH ?>"
+                       value="<?= escape_output($_POST['full_name'] ?? '') ?>" required>
 
-                <label for="register-email">Email address</label>
-                <input type="email" id="register-email" name="email"
-                       placeholder="you@example.com" required>
+                <label for="txtRegisterEmail">Email address</label>
+                <input type="email" id="txtRegisterEmail" name="email"
+                       value="<?= $showRegister ? escape_output($_POST['email'] ?? '') : '' ?>" required>
 
-                <label for="register-password">Password</label>
-                <input type="password" id="register-password" name="password"
-                       placeholder="Create a password" required>
+                <label for="txtRegisterPassword">Password</label>
+                <input type="password" id="txtRegisterPassword" name="password"
+                       minlength="<?= MIN_PASSWORD_LENGTH ?>" required>
+                <small class="hint">At least <?= MIN_PASSWORD_LENGTH ?> characters.</small>
 
-                <label for="confirm-password">Confirm password</label>
-                <input type="password" id="confirm-password"
-                       name="confirm_password"
-                       placeholder="Confirm your password" required>
+                <label for="txtConfirmPassword">Confirm password</label>
+                <input type="password" id="txtConfirmPassword" name="confirm_password" required>
 
-                <button type="submit">Create account</button>
-
+                <button type="submit" id="btnCreateAccount">Create account</button>
             </form>
 
             <p class="register-link">
                 Already have an account?
                 <a href="#" onclick="showLogin(); return false;">Sign in</a>
-            </p> <!-- End of Registeration Interface-->
-
+            </p>
         </section>
 
     </main>
-    
+
     <script src="assets/js/shared/auth.js"></script>
 </body>
 </html>

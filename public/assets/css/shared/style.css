@@ -132,3 +132,109 @@ body {
     color: var(--primary);
     text-decoration: none;
 }
+
+.hint {
+    color: var(--muted);
+    font-size: 12px;
+}
+
+.message p {
+    margin: 0;
+}
+
+.message p + p {
+    margin-top: 4px;
+}
+
+/* Portal layout */
+
+.portal {
+    margin: 0;
+    background: var(--background);
+}
+
+.top-bar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 12px 24px;
+    background: var(--navy);
+}
+
+.top-bar .brand {
+    margin: 0;
+    color: var(--white);
+    font-weight: bold;
+    font-size: 18px;
+    text-decoration: none;
+}
+
+.top-bar .brand-icon {
+    width: 32px;
+    height: 32px;
+}
+
+.top-bar nav {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 4px;
+}
+
+.top-bar nav a {
+    padding: 8px 12px;
+    border-radius: 8px;
+    color: #c7cbd6;
+    font-size: 14px;
+    text-decoration: none;
+}
+
+.top-bar nav a:hover,
+.top-bar nav a.active {
+    background: rgba(255, 255, 255, 0.1);
+    color: var(--white);
+}
+
+.page {
+    max-width: 1100px;
+    margin: 0 auto;
+    padding: 24px;
+}
+
+.page h1 {
+    font-size: 24px;
+    margin: 0 0 20px;
+}
+
+.card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 20px;
+    margin-bottom: 20px;
+}
+
+/* Small screens (SC31) */
+@media (max-width: 600px) {
+    .top-bar {
+        padding: 12px 16px;
+    }
+
+    .page {
+        padding: 16px;
+    }
+
+    .login-container {
+        margin: 16px;
+        padding: 24px;
+    }
+}
+
+.card > :first-child {
+    margin-top: 0;
+}
+
+.card > :last-child {
+    margin-bottom: 0;
+}

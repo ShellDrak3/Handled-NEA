@@ -1,0 +1,1 @@
+ERROR 1005 (HY000) at line 153: Can't create table `handled_nea`.`jobs` (errno: 150 "Foreign key constraint is incorrectly formed")
